@@ -31,8 +31,9 @@ jobs:
         run: node ci/check-syntax.mjs
 
       - name: Install smoke-test harness
-        working-directory: ${{ runner.temp }}/smoke-harness
         run: |
+          mkdir -p "${{ runner.temp }}/smoke-harness"
+          cd "${{ runner.temp }}/smoke-harness"
           npm init -y > /dev/null
           npm install playwright@1.57.0
           npx playwright install --with-deps chromium
