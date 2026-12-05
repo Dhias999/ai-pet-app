@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [feature/android-free-ideas, main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate manifest.json
+        run: python3 -m json.tool manifest.json > /dev/null
+
+      - name: JavaScript syntax check
+        run: node ci/check-syntax.mjs
+
+      - name: Install smoke-test harness
+        working-directory: ${{ runner.temp }}/smoke-harness
+        run: |
+          npm init -y > /dev/null
+          npm install playwright@1.57.0
+          npx playwright install --with-deps chromium
+
+      - name: Smoke test (app loads in a browser)
+        env:
+          SMOKE_HARNESS_DIR: ${{ runner.temp }}/smoke-harness
+        run: |
+          python3 -m http.server 8123 > /dev/null 2>&1 &
+          sleep 1
+          node ci/smoke.mjs
